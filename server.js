@@ -309,6 +309,38 @@ app.get('/api/earth', async (req, res) => {
   }
 });
 
+// ---------- this week in space (NASA APOD, Earth shots filtered out) ----------
+let spaceCache = { at: 0, data: null };
+const EARTHY = /\b(earth|earthrise|aurora[sl]?|northern lights|southern lights|our planet|home planet|volcan\w*|lightning|rainbow|sunset|sunrise|cloud(s)?|storm|hurricane|glacier|iceberg|ocean|landscape|from the (iss|space station))\b/i;
+const ymd = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(d);
+app.get('/api/space', async (req, res) => {
+  try {
+    if (!spaceCache.data || Date.now() - spaceCache.at > 3 * 36e5) {
+      const end = ymd(new Date()), start = ymd(new Date(Date.now() - 6 * 864e5));
+      const key = process.env.NASA_API_KEY || 'DEMO_KEY';
+      const r = await fetch(`https://api.nasa.gov/planetary/apod?api_key=${encodeURIComponent(key)}&start_date=${start}&end_date=${end}&thumbs=true`, { signal: AbortSignal.timeout(15000) });
+      if (!r.ok) throw new Error('APOD ' + r.status);
+      const list = await r.json();
+      if (!Array.isArray(list)) throw new Error('APOD shape');
+      const items = list
+        .filter((a) => a && a.media_type === 'image' && /^https:\/\//.test(a.url || ''))
+        .filter((a) => !EARTHY.test(a.title || ''))
+        .map((a) => ({
+          date: String(a.date || '').slice(0, 10), title: String(a.title || '').slice(0, 200),
+          text: String(a.explanation || '').slice(0, 2400), img: a.url, hd: /^https:\/\//.test(a.hdurl || '') ? a.hdurl : a.url,
+          credit: String(a.copyright || 'NASA').replace(/\s+/g, ' ').trim().slice(0, 160)
+        }))
+        .sort((a, b) => b.date.localeCompare(a.date));
+      spaceCache = { at: Date.now(), data: { items } };
+    }
+    res.set('Cache-Control', 'public, max-age=900').json(spaceCache.data);
+  } catch (e) {
+    console.warn('[space]', e.message);
+    if (spaceCache.data) return res.json(spaceCache.data);
+    res.status(502).json({ error: 'NASA did not answer' });
+  }
+});
+
 // ---------- pages ----------
 app.get('/healthz', (req, res) => res.send('ok'));
 const indexHtml = require('fs').readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
@@ -316,6 +348,7 @@ app.get(['/', '/index.html'], (req, res) => {
   const origin = (process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
   res.type('html').set('Cache-Control', 'no-cache').send(indexHtml.replace(/__ORIGIN__/g, origin));
 });
+app.get(/^\/space$/, (req, res) => res.redirect(301, '/space/'));
 app.get(/^\/earth$/, (req, res) => res.redirect(301, '/earth/'));
 app.get(/^\/novelfolio$/, (req, res) => res.redirect(301, '/novelfolio/'));
 app.get('/novelfolio/sw.js', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'public', 'novelfolio', 'sw.js')));
@@ -499,6 +532,22 @@ async function migrateEarth() {
   console.log('[migrate] added Today on Earth');
 }
 
-store.init().then(migrate).then(migrateLabel).then(migrateCrossjam).then(migrateMatchbook).then(migrateDontDie).then(migrateNewProjects).then(migrateBongotronics).then(migrateRunoutLive).then(migrateFacet).then(migrateNovelfolio).then(migrateEarth).then(() => {
+async function migrateSpace() {
+  const done = await store.get('migrations', []);
+  if (done.includes('add-space')) return;
+  const add = DEFAULTS.sections.projects.items.find((p) => p.id === 'p16');
+  for (const key of ['site:live', 'site:draft']) {
+    const site = await store.get(key);
+    const items = site?.sections?.projects?.items; if (!items) continue;
+    if (items.some((p) => p.id === add.id || (p.title || '').toLowerCase() === 'this week in space')) continue;
+    const at = items.findIndex((p) => p.id === 'p15');
+    items.splice(at >= 0 ? at + 1 : items.length, 0, structuredClone(add));
+    await store.set(key, site);
+  }
+  done.push('add-space'); await store.set('migrations', done);
+  console.log('[migrate] added This week in space');
+}
+
+store.init().then(migrate).then(migrateLabel).then(migrateCrossjam).then(migrateMatchbook).then(migrateDontDie).then(migrateNewProjects).then(migrateBongotronics).then(migrateRunoutLive).then(migrateFacet).then(migrateNovelfolio).then(migrateEarth).then(migrateSpace).then(() => {
   app.listen(PORT, () => console.log(`davidsavage.xyz on :${PORT} (store: ${store.kind()})`));
 }).catch((e) => { console.error('Store failed to start', e); process.exit(1); });

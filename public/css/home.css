@@ -349,3 +349,8 @@ body.preview .rv{opacity:1;transform:none;transition:none}
   radial-gradient(ellipse 20% 4% at 85% 48%,rgba(255,255,255,.6) 50%,transparent 60%);
   opacity:.9;animation:spin-globe 16s linear infinite}
 @keyframes spin-globe{from{transform:translateX(-25%)}to{transform:translateX(25%)}}
+.galaxy{position:absolute;inset:0;background-image:radial-gradient(1px 1px at 14% 22%,#fff,transparent),radial-gradient(1px 1px at 82% 18%,#fff,transparent),radial-gradient(1px 1px at 70% 80%,#cfe0ff,transparent),radial-gradient(1px 1px at 26% 76%,#fff,transparent),radial-gradient(1.5px 1.5px at 92% 55%,#fff,transparent),radial-gradient(1px 1px at 40% 10%,#fff,transparent)}
+.galaxy i{position:absolute;left:50%;top:50%;width:min(70%,260px);aspect-ratio:2.2;transform:translate(-50%,-50%) rotate(-18deg);border-radius:50%;
+  background:radial-gradient(ellipse at center,#fff6e0 0,#f3c98a 8%,rgba(214,120,200,.55) 26%,rgba(90,80,220,.35) 48%,transparent 70%);filter:blur(1px);animation:gx 30s linear infinite}
+.galaxy i::after{content:"";position:absolute;inset:-20%;border-radius:50%;background:conic-gradient(from 0deg,transparent,rgba(160,140,255,.25),transparent 30%,rgba(255,170,220,.2),transparent 60%);filter:blur(6px)}
+@keyframes gx{to{transform:translate(-50%,-50%) rotate(342deg)}}
