@@ -62,6 +62,7 @@ function sameOrigin(req, res, next) {
   return res.status(403).json({ error: 'Bad origin' });
 }
 app.use('/api', sameOrigin);
+app.use('/api/twig', require('./lib/twig')(store));
 
 // Reaction dedupe (per ip, per item). Kept in memory; resets on restart — fine for hearts.
 const reacted = new Set();
@@ -364,6 +365,7 @@ app.get(['/', '/index.html'], (req, res) => {
 });
 app.get(/^\/space$/, (req, res) => res.redirect(301, '/space/'));
 app.get(/^\/earth$/, (req, res) => res.redirect(301, '/earth/'));
+app.get(/^\/twig$/, (req, res) => res.redirect(301, '/twig/'));
 app.get(/^\/novelfolio$/, (req, res) => res.redirect(301, '/novelfolio/'));
 app.get('/novelfolio/sw.js', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'public', 'novelfolio', 'sw.js')));
 app.get(['/edit', '/edit/'], (req, res) => res.sendFile(path.join(__dirname, 'public', 'edit', 'index.html')));
@@ -562,6 +564,22 @@ async function migrateSpace() {
   console.log('[migrate] added This week in space');
 }
 
-store.init().then(migrate).then(migrateLabel).then(migrateCrossjam).then(migrateMatchbook).then(migrateDontDie).then(migrateNewProjects).then(migrateBongotronics).then(migrateRunoutLive).then(migrateFacet).then(migrateNovelfolio).then(migrateEarth).then(migrateSpace).then(() => {
+async function migrateTwig() {
+  const done = await store.get('migrations', []);
+  if (done.includes('add-twig')) return;
+  const add = DEFAULTS.sections.projects.items.find((p) => p.id === 'p17');
+  for (const key of ['site:live', 'site:draft']) {
+    const site = await store.get(key);
+    const items = site?.sections?.projects?.items; if (!items) continue;
+    if (items.some((p) => p.id === add.id || (p.title || '').toLowerCase() === 'twig')) continue;
+    const at = items.findIndex((p) => p.id === 'p16');
+    items.splice(at >= 0 ? at + 1 : items.length, 0, structuredClone(add));
+    await store.set(key, site);
+  }
+  done.push('add-twig'); await store.set('migrations', done);
+  console.log('[migrate] added Twig');
+}
+
+store.init().then(migrate).then(migrateLabel).then(migrateCrossjam).then(migrateMatchbook).then(migrateDontDie).then(migrateNewProjects).then(migrateBongotronics).then(migrateRunoutLive).then(migrateFacet).then(migrateNovelfolio).then(migrateEarth).then(migrateSpace).then(migrateTwig).then(() => {
   app.listen(PORT, () => console.log(`davidsavage.xyz on :${PORT} (store: ${store.kind()})`));
 }).catch((e) => { console.error('Store failed to start', e); process.exit(1); });

@@ -20,7 +20,7 @@ const grad = (name) => { let h = 0; for (const c of String(name)) h = (h * 31 + 
 let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
 
 // ---------- project thumbnails ----------
-export const THUMBS = ['turntable', 'playlists', 'eq', 'tiles', 'dial', 'aperture', 'number', 'cube', 'rings', 'tubes', 'facemesh', 'books', 'globe', 'galaxy', 'pressing', 'text', 'image'];
+export const THUMBS = ['turntable', 'playlists', 'eq', 'tiles', 'dial', 'aperture', 'number', 'cube', 'rings', 'tubes', 'facemesh', 'books', 'globe', 'galaxy', 'stick', 'pressing', 'text', 'image'];
 function thumb(p) {
   seed = 7;
   if (p.thumb === 'image' && p.image) return `<div class="thumb" style="${bgImg(p.image)}"></div>`;
@@ -38,6 +38,7 @@ function thumb(p) {
     case 'facemesh': return `<div class="thumb" style="background:radial-gradient(circle at 50% 45%,rgba(255,91,46,.22),transparent 60%),#0d0d17"><svg class="fmesh" viewBox="0 0 200 160" aria-hidden="true"><path class="j" d="M62 40c0 44 16 78 38 92 22-14 38-48 38-92"/><path d="M70 36c7-5 17-6 24-2M106 34c7-4 17-3 24 2M74 52c5-4 13-4 18 0-5 4-13 4-18 0ZM108 52c5-4 13-4 18 0-5 4-13 4-18 0ZM100 50v28M92 82c4 3 12 3 16 0M88 100c8-4 16-4 24 0-8 6-16 6-24 0Z"/><path class="m" d="M48 44h104M48 78h104M48 132h104"/></svg></div>`;
     case 'books': { const sp = [['#6b2a23', 78, 'Ember'], ['#2f4a3a', 64, ''], ['#25324b', 86, 'Salt'], ['#94672c', 70, ''], ['#4e2f45', 82, 'Novelfolio'], ['#454b4e', 60, '']]; return `<div class="thumb" style="background:radial-gradient(circle at 50% 110%,rgba(220,170,100,.28),transparent 62%),#0d0d17"><div class="shelfx">${sp.map(([c, h, t], i) => `<i style="background:${c};height:${h}%${i === 5 ? ';transform:rotate(9deg);transform-origin:bottom left' : ''}"><b>${esc(t)}</b></i>`).join('')}</div></div>`; }
     case 'globe': return `<div class="thumb" style="background:radial-gradient(circle at 50% 50%,rgba(80,150,255,.22),transparent 60%),#05050b"><div class="globe"><i></i></div></div>`;
+    case 'stick': return `<div class="thumb" style="background:radial-gradient(circle at 50% 70%,rgba(255,255,255,.1),transparent 60%),#0d0d17"><svg class="stickx" viewBox="0 0 200 150" aria-hidden="true"><path class="fl" d="M40 132h120"/><g class="tw"><path d="M100 70v32M100 102l-12 30M100 102l12 30M100 78l-16 18M100 78l22-22"/><circle cx="100" cy="56" r="11"/><path class="f" d="M95 54h0M105 54h0M96 60q4 3 8 0"/></g><g class="bg"><circle cx="128" cy="50" r="8"/><circle cx="128" cy="50" r="3"/></g></svg></div>`;
     case 'galaxy': return `<div class="thumb" style="background:#05050b"><div class="galaxy"><i></i></div></div>`;
     case 'aperture': return `<div class="thumb"><div class="icon" style="color:var(--soft)">${icon('aperture', 64)}</div></div>`;
     case 'number': return `<div class="thumb"><div class="icon" style="font-family:var(--display);font-size:64px;color:var(--gold)">${esc(p.thumbText || '1,024')}</div></div>`;
