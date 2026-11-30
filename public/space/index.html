@@ -16,7 +16,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
   radial-gradient(1px 1px at 28% 72%,#fff,transparent),radial-gradient(1.5px 1.5px at 90% 56%,#fff,transparent),radial-gradient(1px 1px at 6% 52%,#dfe9ff,transparent),
   radial-gradient(1px 1px at 46% 6%,#fff,transparent),radial-gradient(1px 1px at 36% 94%,#fff,transparent)}
 .wrap{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:18px clamp(16px,4vw,40px) 60px}
-.home{display:inline-flex;align-items:center;gap:10px;font-size:13px;color:var(--soft);padding:10px 16px 10px 12px;border-radius:999px;min-height:44px}
+.home{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--soft)}
 .home:hover{color:var(--ink)}
 .head{margin:clamp(28px,6vw,64px) 0 clamp(22px,4vw,40px);display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 24px}
 h1{font-family:var(--display);font-weight:400;font-size:clamp(52px,9vw,104px);line-height:.9;letter-spacing:.5px}
@@ -41,6 +41,8 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(28px,3.4vw,40px);l
 .card.open .txt{display:block}
 .more{align-self:flex-start;font-size:12px;color:#8cbfff;padding:8px 0;min-height:36px}
 
+.sub{grid-column:1/-1;font-family:var(--display);font-weight:400;font-size:clamp(30px,4vw,44px);letter-spacing:.4px;margin-top:clamp(18px,3vw,36px);color:var(--soft)}
+.note{grid-column:1/-1;color:var(--dim);font-size:14px;padding:8px 0}
 .state{min-height:46vh;display:grid;place-items:center;text-align:center;color:var(--dim);font-size:14px;line-height:1.7}
 .ring{width:56px;aspect-ratio:1;border-radius:50%;border:1px solid rgba(255,255,255,.12);border-top-color:rgba(140,190,255,.7);animation:r 1.2s linear infinite}
 @keyframes r{to{transform:rotate(360deg)}}
@@ -67,7 +69,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(28px,3.4vw,40px);l
 <body>
 <div class="stars" aria-hidden="true"></div>
 <div class="wrap">
-  <a class="home glass" href="/"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>David Savage</a>
+  <a class="home glass" href="/" aria-label="Back to homepage"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a>
   <div class="head"><h1>This week<br>in space</h1><div class="range" id="range"></div></div>
   <main id="feed" class="feed"><div class="state" style="grid-column:1/-1"><div class="ring"></div></div></main>
 </div>
@@ -87,30 +89,32 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(28px,3.4vw,40px);l
 {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const day = (d) => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const day = (d) => new Date(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
   const feed = $('feed'), lb = $('lb');
-  let items = [], at = 0;
+  let items = [], weekCount = 0, at = 0;
 
-  function render() {
-    feed.innerHTML = items.map((a, i) => `
-      <article class="card glass${i === 0 ? ' lead' : ''}" data-i="${i}">
+  const card = (a, i) => `
+      <article class="card glass${i === 0 ? ' lead' : ''}">
         <button class="pic" data-open="${i}" aria-label="View ${esc(a.title)}"><img src="${esc(a.img)}" alt="${esc(a.title)}" loading="${i < 3 ? 'eager' : 'lazy'}" decoding="async"></button>
         <div class="body">
           <div class="meta"><span>${esc(day(a.date))}</span><span>${esc(a.credit)}</span></div>
           <h2>${esc(a.title)}</h2>
-          <p class="txt">${esc(a.text)}</p>
-          <button class="more" data-more="${i}">Read more</button>
+          ${a.text ? `<p class="txt">${esc(a.text)}</p><button class="more" data-more="${i}">Read more</button>` : ''}
         </div>
-      </article>`).join('');
+      </article>`;
+
+  function render() {
+    const week = items.slice(0, weekCount), earlier = items.slice(weekCount);
+    feed.innerHTML = (week.length ? week.map((a, i) => card(a, i)).join('') : '<p class="note">Nothing new from NASA past Earth this week yet.</p>')
+      + (earlier.length ? `<h3 class="sub">Earlier</h3>` + earlier.map((a, k) => card(a, weekCount + k)).join('') : '');
     feed.querySelectorAll('img').forEach((im) => {
       const done = () => im.classList.add('ok');
       im.complete && im.naturalWidth ? done() : im.addEventListener('load', done);
       im.addEventListener('error', () => im.closest('.card').remove());
     });
-    // hide "read more" where the text already fits
     feed.querySelectorAll('.txt').forEach((t) => { if (t.scrollHeight <= t.clientHeight + 2) t.nextElementSibling.hidden = true; });
-    const a = items[items.length - 1], b = items[0];
-    $('range').textContent = a === b ? day(b.date) : `${day(a.date)} – ${day(b.date)}`;
+    const to = new Date(), from = new Date(Date.now() - 6 * 864e5);
+    $('range').textContent = `${day(from)} – ${day(to)}`;
   }
 
   feed.addEventListener('click', (e) => {
@@ -151,9 +155,10 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(28px,3.4vw,40px);l
     feed.innerHTML = '<div class="state" style="grid-column:1/-1"><div class="ring"></div></div>';
     try {
       const r = await fetch('/api/space'); if (!r.ok) throw 0;
-      items = (await r.json()).items || [];
+      const d = await r.json();
+      items = [...(d.week || []), ...(d.earlier || [])]; weekCount = (d.week || []).length;
     } catch { return fail('Couldn’t reach NASA right now.'); }
-    if (!items.length) return fail('No space pictures came out this week. Check back tomorrow.');
+    if (!items.length) return fail('Nothing new from NASA yet. Check back tomorrow.');
     render();
   }
   load();

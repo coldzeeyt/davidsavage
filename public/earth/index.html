@@ -17,12 +17,13 @@ body{overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;hei
   radial-gradient(1px 1px at 28% 72%,#fff,transparent),radial-gradient(1.5px 1.5px at 90% 56%,#fff,transparent),radial-gradient(1px 1px at 6% 52%,#dfe9ff,transparent),
   radial-gradient(1px 1px at 46% 6%,#fff,transparent),radial-gradient(1px 1px at 36% 94%,#fff,transparent),radial-gradient(1.5px 1.5px at 18% 90%,#fff,transparent)}
 .top{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px clamp(16px,4vw,40px)}
-.home{display:inline-flex;align-items:center;gap:10px;font-size:13px;color:var(--soft);padding:10px 16px 10px 12px;border-radius:999px;min-height:44px}
+.home{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--soft)}
 .home:hover{color:var(--ink)}
 .full{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--soft);padding:10px 16px;border-radius:999px;min-height:44px}
 .full:hover{color:var(--ink)}
 .stage{position:relative;z-index:1;display:grid;place-items:center;min-height:0;padding:0 16px}
-.planet{position:relative;height:100%;max-height:min(100%,92vw);aspect-ratio:1;max-width:100%}
+.planet{position:relative;width:min(92vw,calc(100dvh - 230px),900px);aspect-ratio:1}
+@supports not (height:100dvh){.planet{width:min(92vw,calc(100vh - 230px),900px)}}
 .planet::before{content:"";position:absolute;inset:7%;border-radius:50%;box-shadow:0 0 90px 10px rgba(90,160,255,.22);opacity:0;transition:opacity 1.2s}
 .planet.on::before{opacity:1}
 .planet img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .9s ease}
@@ -56,6 +57,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
   .when span{margin:0}
   .full span{display:none}
   .full{padding:10px 13px}
+  .planet{width:min(94vw,calc(100dvh - 270px))}
 }
 @media(prefers-reduced-motion:reduce){.planet img{transition:none}}
 </style>
@@ -64,7 +66,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 <div class="stars" aria-hidden="true"></div>
 
 <header class="top">
-  <a class="home glass" href="/"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>David Savage</a>
+  <a class="home glass" href="/" aria-label="Back to homepage"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></a>
   <a class="full glass" id="full" href="#" target="_blank" rel="noopener" hidden><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg><span>Full size</span></a>
 </header>
 

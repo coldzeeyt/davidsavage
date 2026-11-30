@@ -309,29 +309,43 @@ app.get('/api/earth', async (req, res) => {
   }
 });
 
-// ---------- this week in space (NASA APOD, Earth shots filtered out) ----------
+// ---------- this week in space (NASA Image of the Day + JPL Photojournal, no Earth) ----------
 let spaceCache = { at: 0, data: null };
-const EARTHY = /\b(earth|earthrise|aurora[sl]?|northern lights|southern lights|our planet|home planet|volcan\w*|lightning|rainbow|sunset|sunrise|cloud(s)?|storm|hurricane|glacier|iceberg|ocean|landscape|from the (iss|space station))\b/i;
-const ymd = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(d);
+const NOT_SPACE = /\b(earth|earthrise|aurora[sl]?|our planet|home planet|pictured from|photographed from|aboard the (international )?space station|from the (international )?space station|from the iss|astronauts?|cosmonauts?|crew|launch(es|ed|ing)?|launch pad|rocket|liftoff|kennedy|johnson space center|marshall|langley|ames|goddard space flight center|air show|thunderbirds|jets?|aircraft|airplane|building|museum|ceremony|expo|hurricane|wildfire|glacier|volcan\w*|sahara|himalaya\w*|city lights|sentinel|landsat)\b/i;
+const unx = (t) => String(t || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, ' ')
+  .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16)))
+  .replace(/&(amp|lt|gt|quot|apos|nbsp|rsquo|lsquo|rdquo|ldquo|ndash|mdash|hellip);/g, (_, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '\u2019', lsquo: '\u2018', rdquo: '\u201d', ldquo: '\u201c', ndash: '\u2013', mdash: '\u2014', hellip: '\u2026' }[e]))
+  .replace(/\s+/g, ' ').trim();
+const tag = (x, n) => { const m = x.match(new RegExp(`<${n}[^>]*>([\\s\\S]*?)</${n}>`, 'i')); return m ? m[1] : ''; };
+async function readFeed(url, source) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(15000), headers: { 'User-Agent': 'davidsavage.xyz (+space page)' } });
+  if (!r.ok) throw new Error(source + ' ' + r.status);
+  const xml = await r.text();
+  return (xml.match(/<item>[\s\S]*?<\/item>/g) || []).map((it) => {
+    const enc = it.match(/<enclosure[^>]*url="([^"]+)"[^>]*type="image\/[^"]+"/i) || it.match(/<enclosure[^>]*type="image\/[^"]+"[^>]*url="([^"]+)"/i);
+    const img = (enc && enc[1]) || unx(tag(it, 'hiresJpeg')) || ((tag(it, 'content:encoded').match(/<img[^>]+src="([^"]+)"/i) || [])[1]) || '';
+    const when = new Date(unx(tag(it, 'pubDate')));
+    return { source, title: unx(tag(it, 'title')).slice(0, 200), text: unx(tag(it, 'description')).slice(0, 2400), img: img.replace(/&amp;/g, '&'), link: unx(tag(it, 'link')), at: isNaN(when) ? 0 : when.getTime() };
+  }).filter((x) => x.at && /^https:\/\//.test(x.img) && x.title);
+}
 app.get('/api/space', async (req, res) => {
   try {
-    if (!spaceCache.data || Date.now() - spaceCache.at > 3 * 36e5) {
-      const end = ymd(new Date()), start = ymd(new Date(Date.now() - 6 * 864e5));
-      const key = process.env.NASA_API_KEY || 'DEMO_KEY';
-      const r = await fetch(`https://api.nasa.gov/planetary/apod?api_key=${encodeURIComponent(key)}&start_date=${start}&end_date=${end}&thumbs=true`, { signal: AbortSignal.timeout(15000) });
-      if (!r.ok) throw new Error('APOD ' + r.status);
-      const list = await r.json();
-      if (!Array.isArray(list)) throw new Error('APOD shape');
-      const items = list
-        .filter((a) => a && a.media_type === 'image' && /^https:\/\//.test(a.url || ''))
-        .filter((a) => !EARTHY.test(a.title || ''))
-        .map((a) => ({
-          date: String(a.date || '').slice(0, 10), title: String(a.title || '').slice(0, 200),
-          text: String(a.explanation || '').slice(0, 2400), img: a.url, hd: /^https:\/\//.test(a.hdurl || '') ? a.hdurl : a.url,
-          credit: String(a.copyright || 'NASA').replace(/\s+/g, ' ').trim().slice(0, 160)
-        }))
-        .sort((a, b) => b.date.localeCompare(a.date));
-      spaceCache = { at: Date.now(), data: { items } };
+    if (!spaceCache.data || Date.now() - spaceCache.at > 2 * 36e5) {
+      const got = await Promise.allSettled([
+        readFeed('https://www.nasa.gov/feeds/iotd-feed/', 'NASA Image of the Day'),
+        readFeed('https://science.nasa.gov/feed/?cat=19797&post_type=post&science_org=19791', 'JPL Photojournal')
+      ]);
+      const seen = new Set();
+      const all = got.flatMap((g) => (g.status === 'fulfilled' ? g.value : []))
+        .filter((x) => !NOT_SPACE.test(x.title + ' ' + x.text.slice(0, 400)))
+        .filter((x) => { const k = x.img.split('/').pop().toLowerCase().replace(/\.\w+$/, ''); if (seen.has(k)) return false; seen.add(k); return true; })
+        .sort((a, b) => b.at - a.at);
+      if (!all.length && got.every((g) => g.status === 'rejected')) throw new Error('feeds down');
+      const weekAgo = Date.now() - 7 * 864e5;
+      const week = all.filter((x) => x.at >= weekAgo);
+      const earlier = all.filter((x) => x.at < weekAgo).slice(0, Math.max(0, 8 - week.length));
+      const out = (x) => ({ date: new Date(x.at).toISOString(), title: x.title, text: x.text, img: x.img, hd: x.img, link: x.link, credit: x.source });
+      spaceCache = { at: Date.now(), data: { week: week.map(out), earlier: earlier.map(out) } };
     }
     res.set('Cache-Control', 'public, max-age=900').json(spaceCache.data);
   } catch (e) {
