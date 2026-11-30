@@ -338,3 +338,14 @@ body.preview .rv{opacity:1;transform:none;transition:none}
 .fmesh{position:absolute;inset:12px;width:calc(100% - 24px);height:calc(100% - 24px);fill:none;stroke:rgba(255,255,255,.6);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .fmesh .j{stroke:#ff5b2e;stroke-width:1.8}
 .fmesh .m{stroke:#ff5b2e;stroke-width:1;stroke-dasharray:4 4;opacity:.7}
+
+.globe{position:absolute;left:50%;top:50%;width:min(52%,150px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;
+  background:radial-gradient(circle at 34% 30%,#9fd2ff 0,#3a86d8 22%,#16407e 55%,#071a38 80%);
+  box-shadow:0 0 0 1px rgba(160,210,255,.25),0 0 40px rgba(80,150,255,.35),inset -18px -14px 30px rgba(0,0,10,.7)}
+.globe i{position:absolute;inset:-10% -60%;background:
+  radial-gradient(ellipse 14% 20% at 22% 40%,#5f8a4a 60%,transparent 62%),radial-gradient(ellipse 10% 26% at 30% 62%,#6b8f4c 60%,transparent 62%),
+  radial-gradient(ellipse 18% 14% at 62% 34%,#7c8b55 60%,transparent 62%),radial-gradient(ellipse 9% 18% at 70% 58%,#8a7a4e 60%,transparent 62%),
+  radial-gradient(ellipse 30% 5% at 40% 20%,rgba(255,255,255,.75) 50%,transparent 60%),radial-gradient(ellipse 26% 4% at 60% 76%,rgba(255,255,255,.7) 50%,transparent 60%),
+  radial-gradient(ellipse 20% 4% at 85% 48%,rgba(255,255,255,.6) 50%,transparent 60%);
+  opacity:.9;animation:spin-globe 16s linear infinite}
+@keyframes spin-globe{from{transform:translateX(-25%)}to{transform:translateX(25%)}}

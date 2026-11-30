@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Today on Earth</title>
+<meta name="description" content="The newest photo of the whole planet, from a million miles out.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/base.css">
+<style>
+html,body{background:#000;height:100%}
+body{overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.stars{position:fixed;inset:0;pointer-events:none;opacity:.55;
+  background-image:radial-gradient(1px 1px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 78% 12%,#fff,transparent),radial-gradient(1px 1px at 64% 82%,#cfe3ff,transparent),
+  radial-gradient(1px 1px at 28% 72%,#fff,transparent),radial-gradient(1.5px 1.5px at 90% 56%,#fff,transparent),radial-gradient(1px 1px at 6% 52%,#dfe9ff,transparent),
+  radial-gradient(1px 1px at 46% 6%,#fff,transparent),radial-gradient(1px 1px at 36% 94%,#fff,transparent),radial-gradient(1.5px 1.5px at 18% 90%,#fff,transparent)}
+.top{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px clamp(16px,4vw,40px)}
+.home{display:inline-flex;align-items:center;gap:10px;font-size:13px;color:var(--soft);padding:10px 16px 10px 12px;border-radius:999px;min-height:44px}
+.home:hover{color:var(--ink)}
+.full{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--soft);padding:10px 16px;border-radius:999px;min-height:44px}
+.full:hover{color:var(--ink)}
+.stage{position:relative;z-index:1;display:grid;place-items:center;min-height:0;padding:0 16px}
+.planet{position:relative;height:100%;max-height:min(100%,92vw);aspect-ratio:1;max-width:100%}
+.planet::before{content:"";position:absolute;inset:7%;border-radius:50%;box-shadow:0 0 90px 10px rgba(90,160,255,.22);opacity:0;transition:opacity 1.2s}
+.planet.on::before{opacity:1}
+.planet img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .9s ease}
+.planet img.show{opacity:1}
+.planet.scrub img{transition:none}
+.wait{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--dim);font-size:13px}
+.wait .ring{width:42%;aspect-ratio:1;border-radius:50%;border:1px solid rgba(255,255,255,.12);border-top-color:rgba(140,190,255,.7);animation:r 1.4s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+.err{max-width:300px;line-height:1.6}
+.err button{margin-top:14px}
+
+.bar{position:relative;z-index:2;margin:0 auto clamp(14px,3vw,28px);width:min(760px,calc(100% - 32px));padding:18px 22px;border-radius:26px;
+  display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;gap:6px 20px;align-items:center}
+.when{grid-row:1/3;line-height:1}
+.when b{display:block;font-family:var(--display);font-weight:400;font-size:clamp(34px,6vw,46px);letter-spacing:.5px;white-space:nowrap}
+.when span{display:block;font-size:12px;color:var(--dim);margin-top:6px;white-space:nowrap}
+.line{display:flex;align-items:center;gap:12px}
+.play{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.play:hover{background:rgba(255,255,255,.16)}
+.play:focus-visible,.home:focus-visible,.full:focus-visible,input:focus-visible{outline:2px solid #8cbfff;outline-offset:3px}
+input[type=range]{flex:1;min-width:0;height:44px;background:none;-webkit-appearance:none;appearance:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#8cbfff var(--p,0%),rgba(255,255,255,.15) var(--p,0%))}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#8cbfff var(--p,0%),rgba(255,255,255,.15) var(--p,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px rgba(140,191,255,.25),0 2px 8px rgba(0,0,0,.5)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 5px rgba(140,191,255,.25)}
+.over{font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.over em{font-style:normal;color:var(--dim)}
+@media(max-width:560px){
+  .bar{grid-template-columns:minmax(0,1fr);padding:16px 18px}
+  .when{grid-row:auto;display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .when span{margin:0}
+  .full span{display:none}
+  .full{padding:10px 13px}
+}
+@media(prefers-reduced-motion:reduce){.planet img{transition:none}}
+</style>
+</head>
+<body>
+<div class="stars" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="home glass" href="/"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>David Savage</a>
+  <a class="full glass" id="full" href="#" target="_blank" rel="noopener" hidden><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg><span>Full size</span></a>
+</header>
+
+<main class="stage">
+  <div class="planet" id="planet">
+    <div class="wait" id="wait"><div class="ring"></div></div>
+  </div>
+</main>
+
+<section class="bar glass" id="bar" hidden>
+  <div class="when"><b id="day"></b><span id="time"></span></div>
+  <div class="line">
+    <button class="play" id="play" aria-label="Play the day"></button>
+    <input type="range" id="scrub" min="0" max="0" value="0" step="1" aria-label="Time of day">
+  </div>
+  <div class="over" id="over"></div>
+</section>
+
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const planet = $('planet'), wait = $('wait'), scrub = $('scrub'), playBtn = $('play');
+  const PLAY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z"/></svg>';
+  const PAUSE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+  let frames = [], imgs = [], cur = -1, timer = null;
+
+  const dayFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  const timeFmt = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+
+  // rough "what's facing the camera" from the centre point
+  function facing(lat, lon) {
+    if (lat == null || lon == null) return '';
+    const L = ((lon + 540) % 360) - 180;
+    let place;
+    if (L >= -170 && L < -120) place = 'the Pacific';
+    else if (L >= -120 && L < -60) place = lat > 10 ? 'North America' : 'South America & the Pacific';
+    else if (L >= -60 && L < -20) place = lat > 15 ? 'the Atlantic' : 'South America';
+    else if (L >= -20 && L < 20) place = 'Africa & Europe';
+    else if (L >= 20 && L < 60) place = 'Africa & the Middle East';
+    else if (L >= 60 && L < 100) place = 'India & the Indian Ocean';
+    else if (L >= 100 && L < 150) place = lat < -10 ? 'Australia' : 'East Asia';
+    else place = 'the Pacific';
+    const f = (v, p, n) => Math.abs(v).toFixed(0) + '°' + (v >= 0 ? p : n);
+    return `Facing ${place} <em>· ${f(lat, 'N', 'S')} ${f(L, 'E', 'W')}</em>`;
+  }
+
+  function show(i, instant) {
+    if (i === cur || !frames[i]) return;
+    cur = i;
+    const f = frames[i], d = new Date(f.date);
+    imgs.forEach((im, k) => im.classList.toggle('show', k === i));
+    planet.classList.toggle('scrub', !!instant);
+    $('day').textContent = dayFmt.format(d);
+    $('time').textContent = timeFmt.format(d);
+    $('over').innerHTML = facing(f.lat, f.lon);
+    $('full').href = f.png;
+    scrub.value = i;
+    scrub.style.setProperty('--p', frames.length > 1 ? (i / (frames.length - 1)) * 100 + '%' : '100%');
+  }
+
+  function stop() { clearInterval(timer); timer = null; playBtn.innerHTML = PLAY; playBtn.setAttribute('aria-label', 'Play the day'); }
+  function play() {
+    if (cur >= frames.length - 1) show(0, true);
+    timer = setInterval(() => { if (cur >= frames.length - 1) return stop(); show(cur + 1, true); }, 420);
+    playBtn.innerHTML = PAUSE; playBtn.setAttribute('aria-label', 'Pause');
+  }
+
+  playBtn.addEventListener('click', () => (timer ? stop() : play()));
+  scrub.addEventListener('input', () => { stop(); show(+scrub.value, true); });
+  addEventListener('keydown', (e) => {
+    if (e.target === scrub || !frames.length) return;
+    if (e.key === 'ArrowLeft') { stop(); show(Math.max(0, cur - 1), true); }
+    if (e.key === 'ArrowRight') { stop(); show(Math.min(frames.length - 1, cur + 1), true); }
+    if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
+  });
+
+  function fail() {
+    wait.innerHTML = '<div class="err">Couldn’t reach NASA for today’s photo.<br><button class="btng" id="retry">Try again</button></div>';
+    $('retry').addEventListener('click', () => { wait.innerHTML = '<div class="ring"></div>'; load(); });
+  }
+
+  async function load() {
+    try {
+      const r = await fetch('/api/earth');
+      if (!r.ok) throw 0;
+      const data = await r.json();
+      frames = (data.frames || []).sort((a, b) => a.date.localeCompare(b.date));
+      if (!frames.length) throw 0;
+    } catch { return fail(); }
+
+    // open on the newest photo
+    const start = frames.length - 1;
+    imgs = frames.map((f, i) => {
+      const im = new Image();
+      im.alt = 'Earth from space, ' + dayFmt.format(new Date(f.date));
+      im.decoding = 'async';
+      if (i === start) im.onload = () => { wait.remove(); planet.classList.add('on'); show(start); $('bar').hidden = false; $('full').hidden = false; };
+      if (i === start) im.onerror = fail;
+      im.src = f.jpg;
+      planet.appendChild(im);
+      return im;
+    });
+    scrub.max = frames.length - 1;
+    playBtn.innerHTML = PLAY;
+  }
+  load();
+}
+</script>
+</body>
+</html>

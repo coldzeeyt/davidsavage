@@ -284,6 +284,31 @@ app.post('/api/admin/test-alert', requireAdmin, async (req, res) => {
   res.json({ results: out, configured: !!(process.env.NTFY_URL || process.env.DISCORD_WEBHOOK_URL) });
 });
 
+// ---------- earth (NASA DSCOVR EPIC) ----------
+let earthCache = { at: 0, data: null };
+app.get('/api/earth', async (req, res) => {
+  try {
+    if (!earthCache.data || Date.now() - earthCache.at > 20 * 60e3) {
+      const r = await fetch('https://epic.gsfc.nasa.gov/api/natural', { signal: AbortSignal.timeout(12000) });
+      if (!r.ok) throw new Error('EPIC ' + r.status);
+      const list = await r.json();
+      if (!Array.isArray(list) || !list.length) throw new Error('EPIC empty');
+      const frames = list.map((f) => {
+        const d = String(f.date || '');
+        const [day] = d.split(' ');
+        const [y, m, dd] = day.split('-');
+        const base = `https://epic.gsfc.nasa.gov/archive/natural/${y}/${m}/${dd}`;
+        return { name: f.image, date: d.replace(' ', 'T') + 'Z', jpg: `${base}/jpg/${f.image}.jpg`, png: `${base}/png/${f.image}.png`, lat: f.centroid_coordinates?.lat, lon: f.centroid_coordinates?.lon };
+      }).filter((f) => /^epic_[\w]+$/.test(f.name));
+      earthCache = { at: Date.now(), data: { frames } };
+    }
+    res.set('Cache-Control', 'public, max-age=600').json(earthCache.data);
+  } catch (e) {
+    if (earthCache.data) return res.json(earthCache.data);
+    res.status(502).json({ error: 'NASA did not answer' });
+  }
+});
+
 // ---------- pages ----------
 app.get('/healthz', (req, res) => res.send('ok'));
 const indexHtml = require('fs').readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
@@ -291,6 +316,7 @@ app.get(['/', '/index.html'], (req, res) => {
   const origin = (process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
   res.type('html').set('Cache-Control', 'no-cache').send(indexHtml.replace(/__ORIGIN__/g, origin));
 });
+app.get(/^\/earth$/, (req, res) => res.redirect(301, '/earth/'));
 app.get(/^\/novelfolio$/, (req, res) => res.redirect(301, '/novelfolio/'));
 app.get('/novelfolio/sw.js', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'public', 'novelfolio', 'sw.js')));
 app.get(['/edit', '/edit/'], (req, res) => res.sendFile(path.join(__dirname, 'public', 'edit', 'index.html')));
@@ -457,6 +483,22 @@ async function migrateNovelfolio() {
   console.log('[migrate] added Novelfolio');
 }
 
-store.init().then(migrate).then(migrateLabel).then(migrateCrossjam).then(migrateMatchbook).then(migrateDontDie).then(migrateNewProjects).then(migrateBongotronics).then(migrateRunoutLive).then(migrateFacet).then(migrateNovelfolio).then(() => {
+async function migrateEarth() {
+  const done = await store.get('migrations', []);
+  if (done.includes('add-earth')) return;
+  const add = DEFAULTS.sections.projects.items.find((p) => p.id === 'p15');
+  for (const key of ['site:live', 'site:draft']) {
+    const site = await store.get(key);
+    const items = site?.sections?.projects?.items; if (!items) continue;
+    if (items.some((p) => p.id === add.id || (p.title || '').toLowerCase() === 'today on earth')) continue;
+    const at = items.findIndex((p) => p.id === 'p14');
+    items.splice(at >= 0 ? at + 1 : items.length, 0, structuredClone(add));
+    await store.set(key, site);
+  }
+  done.push('add-earth'); await store.set('migrations', done);
+  console.log('[migrate] added Today on Earth');
+}
+
+store.init().then(migrate).then(migrateLabel).then(migrateCrossjam).then(migrateMatchbook).then(migrateDontDie).then(migrateNewProjects).then(migrateBongotronics).then(migrateRunoutLive).then(migrateFacet).then(migrateNovelfolio).then(migrateEarth).then(() => {
   app.listen(PORT, () => console.log(`davidsavage.xyz on :${PORT} (store: ${store.kind()})`));
 }).catch((e) => { console.error('Store failed to start', e); process.exit(1); });
