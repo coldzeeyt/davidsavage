@@ -366,6 +366,7 @@ app.get(['/', '/index.html'], (req, res) => {
 app.get(/^\/space$/, (req, res) => res.redirect(301, '/space/'));
 app.get(/^\/earth$/, (req, res) => res.redirect(301, '/earth/'));
 app.get(/^\/twig$/, (req, res) => res.redirect(301, '/twig/'));
+app.get(/^\/tavren$/, (req, res) => res.redirect(301, '/tavren/'));
 app.get(/^\/novelfolio$/, (req, res) => res.redirect(301, '/novelfolio/'));
 app.get('/novelfolio/sw.js', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'public', 'novelfolio', 'sw.js')));
 app.get(['/edit', '/edit/'], (req, res) => res.sendFile(path.join(__dirname, 'public', 'edit', 'index.html')));
@@ -580,6 +581,22 @@ async function migrateTwig() {
   console.log('[migrate] added Twig');
 }
 
-store.init().then(migrate).then(migrateLabel).then(migrateCrossjam).then(migrateMatchbook).then(migrateDontDie).then(migrateNewProjects).then(migrateBongotronics).then(migrateRunoutLive).then(migrateFacet).then(migrateNovelfolio).then(migrateEarth).then(migrateSpace).then(migrateTwig).then(() => {
+async function migrateTavren() {
+  const done = await store.get('migrations', []);
+  if (done.includes('add-tavren')) return;
+  const add = DEFAULTS.sections.projects.items.find((p) => p.id === 'p18');
+  for (const key of ['site:live', 'site:draft']) {
+    const site = await store.get(key);
+    const items = site?.sections?.projects?.items; if (!items) continue;
+    if (items.some((p) => p.id === add.id || (p.title || '').toLowerCase() === 'tavren')) continue;
+    const at = items.findIndex((p) => p.id === 'p17');
+    items.splice(at >= 0 ? at + 1 : items.length, 0, structuredClone(add));
+    await store.set(key, site);
+  }
+  done.push('add-tavren'); await store.set('migrations', done);
+  console.log('[migrate] added Tavren');
+}
+
+store.init().then(migrate).then(migrateLabel).then(migrateCrossjam).then(migrateMatchbook).then(migrateDontDie).then(migrateNewProjects).then(migrateBongotronics).then(migrateRunoutLive).then(migrateFacet).then(migrateNovelfolio).then(migrateEarth).then(migrateSpace).then(migrateTwig).then(migrateTavren).then(() => {
   app.listen(PORT, () => console.log(`davidsavage.xyz on :${PORT} (store: ${store.kind()})`));
 }).catch((e) => { console.error('Store failed to start', e); process.exit(1); });

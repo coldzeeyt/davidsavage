@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tavren</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #f5f0e4;
+    color: #111;
+    font: 17px/1.55 Georgia, "Times New Roman", serif;
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 44px 20px 64px; }
+  h1 { font-size: 46px; margin: 0; letter-spacing: -0.5px; }
+  .sub { margin: 0 0 24px; font-style: italic; }
+  h2 {
+    font-size: 21px;
+    margin: 44px 0 14px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid #111;
+  }
+  .switch { display: flex; border: 1px solid #111; width: fit-content; }
+  .switch button {
+    font: 16px Georgia, serif;
+    padding: 8px 18px;
+    border: 0;
+    border-radius: 0;
+    background: #f5f0e4;
+    color: #111;
+    cursor: pointer;
+  }
+  .switch button + button { border-left: 1px solid #111; }
+  .switch button.on { background: #111; color: #f5f0e4; }
+  .modenote { margin: 12px 0 0; }
+
+  svg.m { width: 15px; height: 22px; overflow: visible; }
+  svg.m path { fill: none; stroke: #111; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .big svg.m { width: 30px; height: 44px; }
+  .big svg.m path { stroke-width: 1.3; }
+
+  .rules { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .rule { border: 1px solid #111; background: #fffdf7; padding: 14px 14px 12px; }
+  .rule .big { display: flex; gap: 4px; min-height: 44px; align-items: center; margin-bottom: 6px; }
+  .rule .big .none { font-size: 28px; line-height: 44px; }
+  .rule h3 { font-size: 17px; margin: 0 0 10px; font-weight: bold; }
+  .words { display: flex; flex-wrap: wrap; gap: 14px 18px; }
+  .w { display: flex; flex-direction: column; align-items: flex-start; }
+  .w .marks { display: flex; gap: 1px; height: 22px; }
+  .w .fo { font-family: "Courier New", monospace; font-weight: bold; font-size: 17px; }
+  .w .en { font-size: 13px; }
+
+  .chart { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); border-top: 1px solid #111; border-left: 1px solid #111; }
+  .cell { border-right: 1px solid #111; border-bottom: 1px solid #111; padding: 10px 6px 8px; text-align: center; background: #fffdf7; }
+  .cell .big { display: flex; justify-content: center; }
+  .cell .k { font-family: "Courier New", monospace; font-weight: bold; }
+  .cell .e { font-size: 13px; }
+
+  .sent { border: 1px solid #111; background: #fffdf7; padding: 14px 16px; margin-bottom: 12px; }
+  .sent .en { margin: 0 0 10px; }
+  .sent .words { gap: 10px 12px; }
+
+  .vocab { border-top: 1px solid #111; }
+  .vrow { display: grid; grid-template-columns: 150px 1fr; gap: 14px; padding: 12px 4px; border-bottom: 1px solid #111; align-items: start; }
+  .vrow .mean { padding-top: 20px; }
+  @media (max-width: 480px) { .vrow { grid-template-columns: 1fr; gap: 4px; } .vrow .mean { padding-top: 0; } }
+  textarea {
+    width: 100%; min-height: 90px;
+    font: 16px/1.4 Georgia, serif;
+    padding: 10px; border: 1px solid #111; border-radius: 0;
+    background: #fffdf7; color: #111; resize: vertical;
+  }
+  #out {
+    margin-top: 10px; min-height: 48px; padding: 10px;
+    background: #111; color: #f5f0e4;
+    font-family: "Courier New", monospace;
+    white-space: pre-wrap; word-wrap: break-word;
+  }
+  @media (max-width: 560px) {
+    h1 { font-size: 38px; }
+    .rules { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tavren</h1>
+  <p class="sub">Inglish speld the way it sownds, with a fyoo wurdz of its own.</p>
+
+  <div class="switch">
+    <button data-mode="trad">Tradishunul</button>
+    <button data-mode="simp">Simpul</button>
+  </div>
+  <p class="modenote" id="modenote"></p>
+
+  <h2>Sowndmarks</h2>
+  <p>Every sound has its own mark. Marks sit on top of a word to show exactly how it's said. Long vowels get a line underneath. In Simpul, every mark is a single stroke.</p>
+  <div class="chart" id="chart"></div>
+
+  <h2>Rools</h2>
+  <div class="rules" id="rules"></div>
+
+  <h2>Sentensus</h2>
+  <div id="sents"></div>
+
+  <h2>Tavren wurdz</h2>
+  <p>Sum wurdz don't get respeld. Tavren has its own.</p>
+  <div class="vocab" id="core"></div>
+
+  <h2>Wurdz Inglish duzn't hav</h2>
+  <p>Feelingz that tayk a hole sentens in Inglish get wun wurd in Tavren.</p>
+  <div class="vocab" id="untrans"></div>
+
+  <h2>Try it</h2>
+  <textarea id="in">Hello friend, the school is closed because of the weather.</textarea>
+  <div id="out"></div>
+</main>
+
+<script>
+// Each mark: [name, example, tradishunul strokes, tradishunul extra, simpul single stroke]
+var LONG = "M3 15.5H9";
+var HAT = "M4 0.5L6 -0.8L8 0.5";
+var S = {
+  p:  ["p",  "pay",   "M3 3V13M3 3Q10 3 10 8", "M1 14H5", "M3 13V3H9"],
+  b:  ["b",  "bee",   "M3 3V13M3 3Q10 3 10 8M3 8H7", "M9 3L11 1", "M3 3V13H9"],
+  t:  ["t",  "tee",   "M2 3H10M6 3L3 13", "M4 13H8", "M2 4H10"],
+  d:  ["d",  "dee",   "M2 3H10M6 3L3 13H8", "M2 3V6", "M2 12H10"],
+  k:  ["k",  "kay",   "M3 3H9V13", "M9 8H6", "M3 3H9V13"],
+  g:  ["g",  "go",    "M3 3H9V13H5", "M3 3V6", "M3 13H9V3"],
+  f:  ["f",  "fun",   "M3 13L9 3M4 8H9", "M9 3H11", "M3 13L9 3"],
+  v:  ["v",  "van",   "M9 13L3 3M3 8H8", "M1 3H3", "M3 3L9 13"],
+  th: ["th", "thing", "M2 8H10M6 3V13", "M3 3H9", "M2 8H10"],
+  s:  ["s",  "sun",   "M9 3Q3 3 6 8T3 13", "M9 3V5.5", "M9 3Q3 3 6 8T3 13"],
+  z:  ["z",  "zoo",   "M9 3Q3 3 6 8T3 13M3 13H9", "M9 3V5.5", "M3 3Q9 3 6 8T9 13"],
+  sh: ["sh", "shoe",  "M9 3Q3 3 6 8T3 13M8 8H11", "M9 3V5.5", "M3 3L9 8L3 13"],
+  ch: ["ch", "chair", "M3 3H9V13M3 8H9", "M3 3V5.5", "M9 3L3 8L9 13"],
+  j:  ["j",  "jam",   "M3 3H9M6 3V11Q6 13 3 13", "M2 6H4", "M6 3V11Q6 13 3 13"],
+  m:  ["m",  "map",   "M2 8Q4 3 6 8T10 8", "M1 13H3", "M2 8Q4 3 6 8T10 8"],
+  n:  ["n",  "no",    "M6 3V13M2 8L6 3L10 8", "M9 3H11", "M2 13L6 3L10 13"],
+  ng: ["ng", "sing",  "M6 3V13M2 8L6 3L10 8M6 13Q6 15 3 15", "M1 3H3", "M2 3L6 13L10 3"],
+  l:  ["l",  "lip",   "M4 2V13L10 9", "M3 2H5", "M4 2V13L10 9"],
+  r:  ["r",  "red",   "M3 13V6Q3 3 7 3H10", "M1 13H5", "M3 13V6Q3 3 7 3H10"],
+  w:  ["w",  "wet",   "M2 3Q6 9 10 3M2 9Q6 15 10 9", "M1 3H3", "M2 5L5 11L8 5L11 11"],
+  y:  ["y",  "yes",   "M6 3V13M6 8L10 4", "M4 13H8", "M6 13V3L10 7"],
+  h:  ["h",  "hat",   "M3 3V13M9 3V13M3 13H9", "M1 2H3", "M3 3V13H9V3"],
+  a:  ["a",  "cat",   "M3 13L6 3L9 13", HAT, "M3 13Q6 1 9 13"],
+  ay: ["ay", "say",   "M3 13L6 3L9 13" + LONG, HAT, "M3 13Q6 1 9 13" + LONG],
+  e:  ["e",  "bed",   "M9 4Q3 2 3 8T9 12", HAT, "M9 4Q3 2 3 8T9 12"],
+  ee: ["ee", "see",   "M9 4Q3 2 3 8T9 12" + LONG, HAT, "M9 4Q3 2 3 8T9 12" + LONG],
+  i:  ["i",  "sit",   "M6 3V13", HAT, "M6 3V13"],
+  ie: ["ie", "time",  "M6 3V13" + LONG, HAT, "M6 3V13" + LONG],
+  o:  ["o",  "hot",   "M6 3Q2 3 2 8T6 13T10 8T6 3", HAT, "M6 3Q2 3 2 8T6 13T10 8T6 3"],
+  oe: ["oe", "go",    "M6 3Q2 3 2 8T6 13T10 8T6 3" + LONG, HAT, "M6 3Q2 3 2 8T6 13T10 8T6 3" + LONG],
+  u:  ["u",  "cup",   "M3 4Q6 16 9 4", HAT, "M3 4Q6 16 9 4"],
+  oo: ["oo", "food",  "M3 4Q6 16 9 4" + LONG, HAT, "M3 4Q6 16 9 4" + LONG],
+  ur: ["ur", "fur",   "M3 4Q6 16 9 4M9 4L11 2", HAT, "M3 4Q9 2 9 8T3 12"],
+  ow: ["ow", "now",   "M3 13Q6 1 9 13", HAT, "M2 8Q6 3 10 8Q6 13 2 8"],
+  oy: ["oy", "boy",   "M3 13Q6 1 9 13M6 8V10", HAT, "M4 3Q10 8 4 13"]
+};
+
+// Words: [english, tradishunul, simpul, sounds]
+var W = {
+  school:    ["school", "skool", "skool", "s k oo l"],
+  chemistry: ["chemistry", "kemistree", "kemistree", "k e m i s t r ee"],
+  quick:     ["quick", "kwik", "kwik", "k w i k"],
+  city:      ["city", "sitee", "sity", "s i t ee"],
+  scissors:  ["scissors", "sizurz", "sisurs", "s i z ur z"],
+  roses:     ["roses", "roezuz", "roses", "r oe z u z"],
+  phonetic:  ["phonetic", "funetik", "fonetik", "f u n e t i k"],
+  phone:     ["phone", "foen", "fone", "f oe n"],
+  laugh:     ["laugh", "laf", "laf", "l a f"],
+  gym:       ["gym", "jim", "jim", "j i m"],
+  judge:     ["judge", "juj", "juj", "j u j"],
+  knife:     ["knife", "nief", "nife", "n ie f"],
+  night:     ["night", "niet", "nite", "n ie t"],
+  lamb:      ["lamb", "lam", "lam", "l a m"],
+  girl:      ["girl", "gurl", "gurl", "g ur l"],
+  weather:   ["weather", "wethur", "wethur", "w e th ur"],
+  box:       ["box", "boks", "boks", "b o k s"],
+  house:     ["house", "hows", "hous", "h ow s"],
+  time:      ["time", "tiem", "tyme", "t ie m"],
+  the:       ["the", "thu", "thu", "th u"],
+  is:        ["is", "iz", "is", "i z"],
+  closed:    ["closed", "kloezd", "klosd", "k l oe z d"],
+  because:   ["because", "bikuz", "bekus", "b i k u z"],
+  of:        ["of", "uv", "uv", "u v"],
+  so:        ["so", "soe", "so", "s oe"],
+  grab:      ["grab", "grab", "grab", "g r a b"],
+  your:      ["your", "yor", "yur", "y oe r"],
+  and:       ["and", "and", "and", "a n d"],
+  i:         ["I", "Ie", "I", "ie"],
+  knew:      ["knew", "noo", "nu", "n oo"],
+  quiz:      ["quiz", "kwiz", "kwis", "k w i z"],
+  would:     ["would", "wud", "wud", "w oo d"],
+  be:        ["be", "bee", "be", "b ee"],
+  tough:     ["tough", "tuf", "tuf", "t u f"]
+};
+
+// Native Tavren words: [tavren, meaning, sounds]
+var CORE = [
+  ["vel", "language", "v e l"],
+  ["ora", "hello, goodbye", "oe r a"],
+  ["ya", "yes", "y a"],
+  ["na", "no", "n a"],
+  ["shen", "thanks", "sh e n"],
+  ["kosh", "friend", "k oe sh"],
+  ["dun", "sound", "d u n"],
+  ["rel", "a Sowndmark", "r e l"],
+  ["brask", "defenestrated (thrown out a window)", "b r a s k"]
+];
+var UNTRANS = [
+  ["veshka", "the feeling of seeing a word spelled nothing like it sounds, like colonel", "v e sh k a"],
+  ["torun", "a word you've only ever read, so you've been saying it wrong your whole life", "t oe r u n"],
+  ["dravo", "when you say a word so many times it stops sounding real", "d r a v oe"],
+  ["kibel", "hearing your own recorded voice and not recognizing it", "k i b e l"],
+  ["ostra", "a word stuck on the tip of your tongue", "o s t r a"]
+];
+var TAVREN = { language: "vel", hello: "ora", goodbye: "ora", bye: "ora", yes: "ya", no: "na", thanks: "shen", friend: "kosh", defenestrated: "brask", defenestrate: "brask" };
+
+var RULES = [
+  { m: "k", t: "c, ck, ch, q become k", w: ["school", "chemistry", "quick"] },
+  { m: "s", t: "Soft c becomes s", w: ["city"] },
+  { m: "z", t: { trad: "s that sounds like z becomes z", simp: "s stays s, even when it sounds like z" }, w: ["scissors", "roses"] },
+  { m: "f", t: "ph and gh become f", w: ["phonetic", "phone", "laugh"] },
+  { m: "j", t: "Soft g and dge become j", w: ["gym", "judge"] },
+  { m: "",  t: "Silent letters are gone", w: ["knife", "night", "lamb"] },
+  { m: "ur", t: "er, ir, ur, or become ur", w: ["girl", "weather"] },
+  { m: "k s", t: "x becomes ks", w: ["box"] },
+  { m: "ie", t: { trad: "Every vowel sound has one spelling: a ay e ee i ie o oe u oo ur ow oy", simp: "Vowels: whatever looks rite" }, w: ["time", "phone", "house"] }
+];
+
+var SENTS = [
+  ["The school is closed because of the weather, so grab your phone and scissors.",
+   "the school is closed because of the weather so grab your phone and scissors"],
+  ["I knew the chemistry quiz would be tough.",
+   "i knew the chemistry quiz would be tough"]
+];
+
+var mode = "simp";
+try { mode = localStorage.getItem("tavren-mode") || "simp"; } catch (e) {}
+
+function mark(key, big) {
+  var s = S[key];
+  var d = mode === "trad" ? s[2] + s[3] : s[4];
+  return '<svg class="m" viewBox="0 -2 12 19"><path d="' + d + '"/></svg>';
+}
+
+function wordHTML(id) {
+  var w = W[id];
+  var marks = w[3].split(" ").map(function (k) { return mark(k); }).join("");
+  return '<div class="w"><div class="marks">' + marks + '</div>' +
+         '<span class="fo">' + (mode === "trad" ? w[1] : w[2]) + '</span>' +
+         '<span class="en">' + w[0] + '</span></div>';
+}
+
+function render() {
+  document.querySelectorAll(".switch button").forEach(function (b) {
+    b.classList.toggle("on", b.dataset.mode === mode);
+  });
+  document.getElementById("modenote").textContent = mode === "trad"
+    ? "Tradishunul: strict. Every sound is spelled exactly one way, and Sowndmarks keep all their strokes."
+    : "Simpul: easy. Spell it the way you'd guess, and every Sowndmark is one simple stroke.";
+
+  var c = "";
+  Object.keys(S).forEach(function (k) {
+    c += '<div class="cell"><div class="big">' + mark(k) + '</div>' +
+         '<div class="k">' + S[k][0] + '</div><div class="e">' + S[k][1] + '</div></div>';
+  });
+  document.getElementById("chart").innerHTML = c;
+
+  var r = "";
+  RULES.forEach(function (rule) {
+    var top = rule.m ? rule.m.split(" ").map(function (k) { return mark(k); }).join("")
+                     : '<span class="none">&empty;</span>';
+    var t = typeof rule.t === "string" ? rule.t : rule.t[mode];
+    r += '<div class="rule"><div class="big">' + top + '</div><h3>' + t + '</h3>' +
+         '<div class="words">' + rule.w.map(wordHTML).join("") + '</div></div>';
+  });
+  document.getElementById("rules").innerHTML = r;
+
+  var s = "";
+  SENTS.forEach(function (x) {
+    s += '<div class="sent"><p class="en">' + x[0] + '</p><div class="words">' +
+         x[1].split(" ").map(wordHTML).join("") + '</div></div>';
+  });
+  document.getElementById("sents").innerHTML = s;
+
+  function vrow(v) {
+    var marks = v[2].split(" ").map(function (k) { return mark(k); }).join("");
+    return '<div class="vrow"><div class="w"><div class="marks">' + marks + '</div><span class="fo">' + v[0] + '</span></div><div class="mean">' + v[1] + '</div></div>';
+  }
+  document.getElementById("core").innerHTML = CORE.map(vrow).join("");
+  document.getElementById("untrans").innerHTML = UNTRANS.map(vrow).join("");
+
+  convert();
+}
+
+function conv(w) {
+  var lower = w.toLowerCase();
+  var hit = W[lower];
+  var r;
+  if (TAVREN[lower]) {
+    r = TAVREN[lower];
+  } else if (hit) {
+    r = mode === "trad" ? hit[1] : hit[2];
+  } else {
+    r = lower
+      .replace(/^kn/, "n").replace(/^wr/, "r").replace(/mb$/, "m")
+      .replace(/igh/g, mode === "trad" ? "ie" : "i")
+      .replace(/ph/g, "f").replace(/ough$/, "uf").replace(/augh/g, "af")
+      .replace(/tion/g, "shun").replace(/sion/g, "shun")
+      .replace(/dge/g, "j")
+      .replace(/ck/g, "k").replace(/qu/g, "kw").replace(/q/g, "k")
+      .replace(/c(?=[eiy])/g, "s").replace(/c/g, "k")
+      .replace(/g(?=[ei])/g, "j")
+      .replace(/x/g, "ks")
+      .replace(/(er|ir|ur)(?![aeiou])/g, "ur")
+      .replace(/or$/, "ur")
+      .replace(/ea/g, "ee")
+      .replace(/y$/, mode === "trad" ? "ee" : "y")
+      .replace(/([^aeiou])le$/, "$1ul");
+  }
+  if (w[0] !== w[0].toLowerCase()) r = r.charAt(0).toUpperCase() + r.slice(1);
+  return r;
+}
+
+function convert() {
+  var t = document.getElementById("in").value;
+  document.getElementById("out").textContent = t.replace(/[A-Za-z']+/g, conv);
+}
+
+document.querySelectorAll(".switch button").forEach(function (b) {
+  b.addEventListener("click", function () {
+    mode = b.dataset.mode;
+    try { localStorage.setItem("tavren-mode", mode); } catch (e) {}
+    render();
+  });
+});
+document.getElementById("in").addEventListener("input", convert);
+render();
+</script>
+</body>
+</html>
