@@ -366,3 +366,6 @@ body.preview .rv{opacity:1;transform:none;transition:none}
 .stickx .bg{animation:twigbob 2.4s ease-in-out infinite}
 @keyframes twigbob{50%{transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.stickx .tw,.stickx .bg{animation:none}}
+.mqw{position:absolute;inset:16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.mqw i{background:#1a1a24;border:1px solid rgba(255,255,255,.08);animation:mqhop 8s steps(1) infinite}
+@keyframes mqhop{0%{background:#2a2a38;box-shadow:inset 0 0 0 2px #fff}6.25%,100%{background:#1a1a24;box-shadow:none}}

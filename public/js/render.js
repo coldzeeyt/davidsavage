@@ -20,7 +20,7 @@ const grad = (name) => { let h = 0; for (const c of String(name)) h = (h * 31 + 
 let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
 
 // ---------- project thumbnails ----------
-export const THUMBS = ['turntable', 'playlists', 'eq', 'tiles', 'dial', 'aperture', 'number', 'cube', 'rings', 'tubes', 'facemesh', 'books', 'globe', 'galaxy', 'stick', 'tavren', 'pressing', 'text', 'image'];
+export const THUMBS = ['turntable', 'playlists', 'eq', 'tiles', 'dial', 'aperture', 'number', 'cube', 'rings', 'tubes', 'facemesh', 'books', 'globe', 'galaxy', 'stick', 'tavren', 'wall', 'pressing', 'text', 'image'];
 function thumb(p) {
   seed = 7;
   if (p.thumb === 'image' && p.image) return `<div class="thumb" style="${bgImg(p.image)}"></div>`;
@@ -39,6 +39,7 @@ function thumb(p) {
     case 'books': { const sp = [['#6b2a23', 78, 'Ember'], ['#2f4a3a', 64, ''], ['#25324b', 86, 'Salt'], ['#94672c', 70, ''], ['#4e2f45', 82, 'Novelfolio'], ['#454b4e', 60, '']]; return `<div class="thumb" style="background:radial-gradient(circle at 50% 110%,rgba(220,170,100,.28),transparent 62%),#0d0d17"><div class="shelfx">${sp.map(([c, h, t], i) => `<i style="background:${c};height:${h}%${i === 5 ? ';transform:rotate(9deg);transform-origin:bottom left' : ''}"><b>${esc(t)}</b></i>`).join('')}</div></div>`; }
     case 'globe': return `<div class="thumb" style="background:radial-gradient(circle at 50% 50%,rgba(80,150,255,.22),transparent 60%),#05050b"><div class="globe"><i></i></div></div>`;
     case 'stick': return `<div class="thumb" style="background:radial-gradient(circle at 50% 70%,rgba(255,255,255,.1),transparent 60%),#0d0d17"><svg class="stickx" viewBox="0 0 200 150" aria-hidden="true"><path class="fl" d="M40 132h120"/><g class="tw"><path d="M100 70v32M100 102l-12 30M100 102l12 30M100 78l-16 18M100 78l22-22"/><circle cx="100" cy="56" r="11"/><path class="f" d="M95 54h0M105 54h0M96 60q4 3 8 0"/></g><g class="bg"><circle cx="128" cy="50" r="8"/><circle cx="128" cy="50" r="3"/></g></svg></div>`;
+    case 'wall': return `<div class="thumb"><div class="mqw" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="animation-delay:${[0, 5, 10, 15, 2, 7, 12, 1, 6, 11, 3, 8, 13, 4, 9, 14][i] * 0.5}s"></i>`).join('')}</div></div>`;
     case 'tavren': return `<div class="thumb"><div class="tvr" aria-hidden="true">${['M2 4H10', 'M3 13Q6 1 9 13', 'M3 3L9 13', 'M3 13V6Q3 3 7 3H10', 'M9 4Q3 2 3 8T9 12', 'M2 13L6 3L10 13'].map((d) => `<svg viewBox="0 -2 12 19"><path d="${d}"/></svg>`).join('')}</div></div>`;
     case 'galaxy': return `<div class="thumb" style="background:#05050b"><div class="galaxy"><i></i></div></div>`;
     case 'aperture': return `<div class="thumb"><div class="icon" style="color:var(--soft)">${icon('aperture', 64)}</div></div>`;

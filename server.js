@@ -610,6 +610,22 @@ async function migrateTavrenUrl() {
   console.log('[migrate] Tavren now links to tavren.up.railway.app');
 }
 
-store.init().then(migrate).then(migrateLabel).then(migrateCrossjam).then(migrateMatchbook).then(migrateDontDie).then(migrateNewProjects).then(migrateBongotronics).then(migrateRunoutLive).then(migrateFacet).then(migrateNovelfolio).then(migrateEarth).then(migrateSpace).then(migrateTwig).then(migrateTavren).then(migrateTavrenUrl).then(() => {
+async function migrateMarquee() {
+  const done = await store.get('migrations', []);
+  if (done.includes('add-marquee')) return;
+  const add = DEFAULTS.sections.projects.items.find((p) => p.id === 'p19');
+  for (const key of ['site:live', 'site:draft']) {
+    const site = await store.get(key);
+    const items = site?.sections?.projects?.items; if (!items) continue;
+    if (items.some((p) => p.id === add.id || (p.title || '').toLowerCase() === 'marquee')) continue;
+    const at = items.findIndex((p) => p.id === 'p18');
+    items.splice(at >= 0 ? at + 1 : items.length, 0, structuredClone(add));
+    await store.set(key, site);
+  }
+  done.push('add-marquee'); await store.set('migrations', done);
+  console.log('[migrate] added Marquee');
+}
+
+store.init().then(migrate).then(migrateLabel).then(migrateCrossjam).then(migrateMatchbook).then(migrateDontDie).then(migrateNewProjects).then(migrateBongotronics).then(migrateRunoutLive).then(migrateFacet).then(migrateNovelfolio).then(migrateEarth).then(migrateSpace).then(migrateTwig).then(migrateTavren).then(migrateTavrenUrl).then(migrateMarquee).then(() => {
   app.listen(PORT, () => console.log(`davidsavage.xyz on :${PORT} (store: ${store.kind()})`));
 }).catch((e) => { console.error('Store failed to start', e); process.exit(1); });
